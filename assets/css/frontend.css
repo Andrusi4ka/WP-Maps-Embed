@@ -263,6 +263,24 @@
 	}
 }
 
+/* The click layer for Google Tag Manager (WP_Map_Embed_Render::markup()):
+   invisible, over the whole cover. Its look is reset in case the old
+   overlay's styles are still on the site. */
+.wp-map-embed__cover > .google-maps-overlay-click-track {
+	position: absolute;
+	z-index: 1;
+	inset: 0;
+	display: block;
+	width: auto;
+	height: auto;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	transform: none;
+	cursor: pointer;
+}
+
 .wp-map-embed__cover:hover .wp-map-embed__icon {
 	transform: scale(1.08);
 }

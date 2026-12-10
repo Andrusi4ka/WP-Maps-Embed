@@ -4,7 +4,7 @@ Tags: google maps, map, embed, shortcode, wpbakery
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -43,6 +43,9 @@ The embed one: in Google Maps open the place, then Share > Embed a map > Copy HT
 Deleting it under Plugins removes all maps with their settings. Deactivating or updating it keeps them.
 
 == Changelog ==
+
+= 1.1.2 =
+* "Click to activate": the cover holds an invisible layer with the class "google-maps-overlay-click-track" over its icon and text, so a click on the cover can be counted in Google Tag Manager by that class (Click Classes equals or contains it).
 
 = 1.1.1 =
 * Maps are managed by administrators only: other roles no longer see WP Maps Embed in the menu and cannot create, edit or delete maps (inserting existing maps into pages is unchanged). The filter "wp_map_embed_capability" lets other roles in.

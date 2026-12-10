@@ -104,10 +104,15 @@ class WP_Map_Embed_Render {
 		if ( $activate ) {
 			$label = ! empty( $settings['text_enabled'] ) ? trim( (string) $settings['label'] ) : '';
 			$cover = sprintf(
-				'<button type="button" class="wp-map-embed__cover"%1$s>%2$s%3$s</button>',
+				'<button type="button" class="wp-map-embed__cover"%1$s>%2$s%3$s%4$s</button>',
 				'' === $label ? ' aria-label="' . esc_attr__( 'Show the interactive map', 'wp-map-embed' ) . '"' : '',
 				! empty( $settings['icon_enabled'] ) ? self::icon( $settings['icon'] ) : '',
-				'' === $label ? '' : '<span class="wp-map-embed__label">' . esc_html( $label ) . '</span>'
+				'' === $label ? '' : '<span class="wp-map-embed__label">' . esc_html( $label ) . '</span>',
+				// A layer over the whole cover, on top of its icon and text: a
+				// mouse click lands on it, so Google Tag Manager sees the class
+				// "google-maps-overlay-click-track" alone as the clicked element
+				// (Click Classes equals or contains it, as with the old overlay).
+				'<span class="google-maps-overlay-click-track" aria-hidden="true"></span>'
 			);
 		}
 

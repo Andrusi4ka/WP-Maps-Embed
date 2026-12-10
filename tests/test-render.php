@@ -59,6 +59,21 @@ class Test_Render extends WP_Map_Embed_TestCase {
 		$this->assertStringNotContainsString( 'wp-map-embed__label', $html );
 	}
 
+	public function test_cover_has_the_click_layer_for_tag_manager() {
+		$html = $this->render(
+			array(
+				'icon_enabled' => '1',
+				'text_enabled' => '1',
+				'label'        => 'Klikk for kart',
+			)
+		);
+		// The layer comes last in the cover, over its icon and text.
+		$this->assertMatchesRegularExpression( '/<button type="button" class="wp-map-embed__cover">.*<span class="google-maps-overlay-click-track" aria-hidden="true"><\/span><\/button>/s', $html );
+
+		// No cover, no layer.
+		$this->assertStringNotContainsString( 'google-maps-overlay-click-track', $this->render( array() ) );
+	}
+
 	public function test_cover_without_text_is_named_for_screen_readers() {
 		$html = $this->render( array( 'overlay_enabled' => '1' ) );
 		$this->assertStringContainsString( 'class="wp-map-embed__cover" aria-label="Show the interactive map"', $html );
