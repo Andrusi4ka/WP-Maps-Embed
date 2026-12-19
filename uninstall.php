@@ -2,7 +2,7 @@
 /**
  * Runs when the plugin is deleted under Plugins (not on deactivation or
  * update): removes the maps with their settings, and the update checker's
- * stored state.
+ * stored state. The beacon reports it.
  *
  * @package WP_Map_Embed
  */
@@ -10,6 +10,8 @@
 if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
+
+require_once __DIR__ . '/beacon/load.php';
 
 /**
  * Delete every map (any status, trash included) of the current site.
@@ -22,6 +24,9 @@ function wp_map_embed_uninstall_site() {
 	foreach ( $ids as $id ) {
 		wp_delete_post( (int) $id, true );
 	}
+
+	// Tells the centre, and removes what the beacon stored (with the last of Relevant's plugins).
+	Relevant_Beacon_Loader::uninstall( 'wp-map-embed' );
 }
 
 if ( is_multisite() ) {

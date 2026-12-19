@@ -4,7 +4,7 @@ Tags: google maps, map, embed, shortcode, wpbakery
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.2
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,6 +25,8 @@ Google Maps on a page without copying iframe code, with a "click to activate" co
 * Colour fields with the theme's colours, HEX / RGB / HSL and transparency (Pickr 1.9.1, MIT).
 * Preview beside the settings in a monitor, tablet or phone (turned sideways too), refreshed with its "Update" button.
 
+Reports to Relevant: once a day, and when one of Relevant's plugins is installed, updated, switched on or off or deleted, the site tells Relevant AS its address, its WordPress and PHP versions, the plugin's version and the newer one WordPress offers, how many users of each role have access, and the role (never the name) of the user behind the change; also what the plugin says of itself: its description, author, requirements, latest changes and the pictures of its README. This is how Relevant knows where a fix is needed. Relevant can ask the site to report or to update the plugin. Nothing runs on the site's own pages.
+
 == Installation ==
 
 1. Download `wp-map-embed.zip` from the latest release on https://github.com/Andrusi4ka/WP-Maps-Embed/releases.
@@ -43,6 +45,11 @@ The embed one: in Google Maps open the place, then Share > Embed a map > Copy HT
 Deleting it under Plugins removes all maps with their settings. Deactivating or updating it keeps them.
 
 == Changelog ==
+
+= 1.2.0 =
+* Reports to Relevant: the site tells Relevant AS which version of WP Maps Embed it has and when it is installed, updated, switched on or off or deleted, so Relevant knows where an update is needed, and can update it from afar. No names are sent, only roles; what is sent is listed in the plugin's description. Maps work as before.
+* Updates: the site reads one small file of the latest release instead of asking GitHub's API, which allows few requests from one server. No more "Could not determine if updates are available" (HTTP status code: 403) where many sites or plugins share a server. This update itself may still meet it once: try again an hour later.
+* The plugin's author is now Relevant AS (https://relevant.no/).
 
 = 1.1.2 =
 * "Click to activate": the cover holds an invisible layer with the class "google-maps-overlay-click-track" over its icon and text, so a click on the cover can be counted in Google Tag Manager by that class (Click Classes equals or contains it).

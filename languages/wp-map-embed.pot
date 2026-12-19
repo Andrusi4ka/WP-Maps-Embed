@@ -1,4 +1,4 @@
-# Copyright (C) 2026 Andrii Boiko
+# Copyright (C) 2026 Relevant AS
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
@@ -34,12 +34,12 @@ msgstr ""
 
 #. Author of the plugin
 #: wp-map-embed.php
-msgid "Andrii Boiko"
+msgid "Relevant AS"
 msgstr ""
 
 #. Author URI of the plugin
 #: wp-map-embed.php
-msgid "https://github.com/Andrusi4ka"
+msgid "https://relevant.no/"
 msgstr ""
 
 #: includes/class-wp-map-embed-admin.php:25

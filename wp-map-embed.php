@@ -3,11 +3,11 @@
  * Plugin Name:       WP Maps Embed
  * Plugin URI:        https://github.com/Andrusi4ka/WP-Maps-Embed
  * Description:       Google Maps on a page without copying iframe code: create a map from an address or Google's embed code, choose its height and the "click to activate" cover, and insert it with a shortcode or the WPBakery element.
- * Version:           1.1.2
+ * Version:           1.2.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
- * Author:            Andrii Boiko
- * Author URI:        https://github.com/Andrusi4ka
+ * Author:            Relevant AS
+ * Author URI:        https://relevant.no/
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       wp-map-embed
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WP_MAP_EMBED_VERSION', '1.1.2' );
+define( 'WP_MAP_EMBED_VERSION', '1.2.0' );
 define( 'WP_MAP_EMBED_REPOSITORY', 'https://github.com/Andrusi4ka/WP-Maps-Embed/' );
 define( 'WP_MAP_EMBED_FILE', __FILE__ );
 define( 'WP_MAP_EMBED_DIR', plugin_dir_path( __FILE__ ) );
@@ -42,6 +42,7 @@ function wp_map_embed_asset_version( $path ) {
 	return $time ? WP_MAP_EMBED_VERSION . '.' . $time : WP_MAP_EMBED_VERSION;
 }
 
+require_once WP_MAP_EMBED_DIR . 'beacon/load.php';
 require_once WP_MAP_EMBED_DIR . 'includes/class-wp-map-embed-svg-shape.php';
 require_once WP_MAP_EMBED_DIR . 'includes/class-wp-map-embed-settings.php';
 require_once WP_MAP_EMBED_DIR . 'includes/class-wp-map-embed-render.php';
@@ -128,20 +129,40 @@ add_action(
 );
 
 /**
- * Updates from GitHub: a new release (tag "vX.Y.Z" with its wp-map-embed.zip)
- * shows up under Plugins like any other update.
+ * Whether this copy of the plugin is a git working copy (a ".git" folder in
+ * the plugin folder). An update replaces the whole folder, so it would wipe
+ * the work in progress: such a copy is never offered updates.
+ *
+ * @return bool
+ */
+function wp_map_embed_is_working_copy() {
+	/**
+	 * Filters whether the plugin folder counts as a git working copy.
+	 *
+	 * @param bool $working_copy True when the folder holds ".git".
+	 */
+	return (bool) apply_filters( 'wp_map_embed_is_working_copy', file_exists( WP_MAP_EMBED_DIR . '.git' ) );
+}
+
+/**
+ * Updates from GitHub: a new release (tag "vX.Y.Z" with the wp-map-embed.zip
+ * and update.json made by .github/workflows/release.yml) shows up under Plugins
+ * like any other update. Not for a git working copy.
+ * The site reads the release's update.json (.github/update-json.php), a plain
+ * file: GitHub's API allows 60 requests an hour from one server, too few for
+ * many sites with many plugins on it ("HTTP status code: 403").
  */
 function wp_map_embed_updates() {
 	$library = WP_MAP_EMBED_DIR . 'vendor/plugin-update-checker/plugin-update-checker.php';
 	// Only where WordPress looks for updates: the admin and its cron.
-	if ( ( ! is_admin() && ! wp_doing_cron() ) || ! file_exists( $library ) ) {
+	if ( ( ! is_admin() && ! wp_doing_cron() ) || ! file_exists( $library ) || wp_map_embed_is_working_copy() ) {
 		return;
 	}
 	require_once $library;
 
-	$checker = YahnisElsts\PluginUpdateChecker\v5\PucFactory::buildUpdateChecker( WP_MAP_EMBED_REPOSITORY, WP_MAP_EMBED_FILE, 'wp-map-embed' );
-	// The release's zip, which holds just the plugin (not the repository's dev files).
-	$checker->getVcsApi()->enableReleaseAssets( '/wp-map-embed\.zip($|[?&#])/i' );
+	$checker = YahnisElsts\PluginUpdateChecker\v5\PucFactory::buildUpdateChecker( WP_MAP_EMBED_REPOSITORY . 'releases/latest/download/update.json', WP_MAP_EMBED_FILE, 'wp-map-embed' );
+	// A file takes no questions: nothing about the site (its versions, its language) goes with the request.
+	$checker->addQueryArgFilter( '__return_empty_array' );
 }
 add_action( 'plugins_loaded', 'wp_map_embed_updates' );
 
@@ -149,3 +170,20 @@ WP_Map_Embed_Render::init();
 WP_Map_Embed_Admin::init();
 WP_Map_Embed_Preview::init();
 WP_Map_Embed_WPBakery::init();
+
+/**
+ * Reports to Relevant (beacon/README.md): never on the site's own pages.
+ *
+ * @param string $capability What a user needs to manage maps.
+ */
+function wp_map_embed_report( $capability ) {
+	Relevant_Beacon_Loader::plugin( 'wp-map-embed', WP_MAP_EMBED_FILE, 'WP Maps Embed', $capability, 'Andrusi4ka/WP-Maps-Embed' );
+}
+wp_map_embed_report( 'manage_options' );
+add_action(
+	'init',
+	function () {
+		// Only now is everyone heard who lets other roles in (a theme, for one).
+		wp_map_embed_report( wp_map_embed_capability() );
+	}
+);
