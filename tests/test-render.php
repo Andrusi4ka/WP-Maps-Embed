@@ -255,6 +255,31 @@ class Test_Render extends WP_Map_Embed_TestCase {
 		$this->assertStringNotContainsString( '--wme-radius-mobile', $style );
 	}
 
+	public function test_each_corner_its_own_radius_per_device() {
+		$style = $this->style(
+			$this->render(
+				array(
+					'rounded'          => '1',
+					'radius_linked'    => '0',
+					'radius'           => '20',
+					'radius_tr'        => '0',
+					'radius_br'        => '20',
+					'radius_bl'        => '0',
+					'radius_tr_mobile' => '10',
+				)
+			)
+		);
+		$this->assertStringContainsString( '--wme-radius:20px 0px 20px 0px;', $style );
+		$this->assertStringNotContainsString( '--wme-radius-tablet', $style );
+		// Mobile: its own top right, the rest as on the larger screen.
+		$this->assertStringContainsString( '--wme-radius-mobile:20px 10px 20px 0px;', $style );
+
+		// Linked: the top left's on all four, one length.
+		$style = $this->style( $this->render( array( 'rounded' => '1', 'radius_linked' => '1', 'radius' => '9', 'radius_tr' => '40', 'radius_tablet' => '3' ) ) );
+		$this->assertStringContainsString( '--wme-radius:9px;', $style );
+		$this->assertStringContainsString( '--wme-radius-tablet:3px;', $style );
+	}
+
 	public function test_cover_colour_and_icon_colour() {
 		// The picker sends one colour with its opacity.
 		$style = $this->style( $this->render( array( 'overlay_enabled' => '1', 'overlay_color' => 'rgba(255,0,0,0.5)', 'icon_color' => '#00ff00' ) ) );

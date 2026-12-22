@@ -129,10 +129,23 @@ class WP_Map_Embed_Settings {
 			'height_mobile'   => 0,
 			// Existing maps keep their rounded corners until explicitly switched off.
 			'rounded'         => true,
+			// The top left corner's, and every corner's while radius_linked (as
+			// WP Swiper's: a box of the four corners, RADIUS_CORNERS clockwise).
 			'radius'          => 5,
 			// '' on tablet / mobile: as on the larger device (0 is a radius of its own).
 			'radius_tablet'   => '',
 			'radius_mobile'   => '',
+			'radius_tr'        => 5,
+			'radius_tr_tablet' => '',
+			'radius_tr_mobile' => '',
+			'radius_br'        => 5,
+			'radius_br_tablet' => '',
+			'radius_br_mobile' => '',
+			'radius_bl'        => 5,
+			'radius_bl_tablet' => '',
+			'radius_bl_mobile' => '',
+			// The corners set together: one number (a map saved before has none: linked).
+			'radius_linked'   => true,
 			'border'          => false,
 			'border_width'    => 1,
 			'border_width_tablet' => '',
@@ -287,6 +300,9 @@ class WP_Map_Embed_Settings {
 			'zoom'            => array( 1, 21 ),
 			'height'          => $range,
 			'radius'          => array( 0, 100 ),
+			'radius_tr'       => array( 0, 100 ),
+			'radius_br'       => array( 0, 100 ),
+			'radius_bl'       => array( 0, 100 ),
 			'border_width'    => array( 0, 50 ),
 			'shadow_x'        => array( -200, 200 ),
 			'shadow_y'        => array( -200, 200 ),
@@ -322,8 +338,23 @@ class WP_Map_Embed_Settings {
 			'icon_size_tablet' => $ints['icon_size'],
 			'icon_size_mobile' => $ints['icon_size'],
 		);
+		foreach ( array( 'radius_tr', 'radius_br', 'radius_bl' ) as $corner ) {
+			$per_device[ $corner . '_tablet' ] = $ints['radius'];
+			$per_device[ $corner . '_mobile' ] = $ints['radius'];
+		}
 		foreach ( $per_device as $key => $limits ) {
-			$out[ $key ] = isset( $raw[ $key ] ) && '' !== trim( (string) $raw[ $key ] ) ? max( $limits[0], min( $limits[1], (int) $raw[ $key ] ) ) : '';
+			$out[ $key ] = isset( $raw[ $key ] ) && is_scalar( $raw[ $key ] ) && '' !== trim( (string) $raw[ $key ] ) ? max( $limits[0], min( $limits[1], (int) $raw[ $key ] ) ) : '';
+		}
+
+		// The corners set together: a hidden "1" / "0"; not sent at all (an
+		// older form): linked, as by default. Linked, the top left's on all four.
+		$out['radius_linked'] = ! isset( $raw['radius_linked'] ) || ( is_scalar( $raw['radius_linked'] ) && '0' !== (string) $raw['radius_linked'] );
+		if ( $out['radius_linked'] ) {
+			foreach ( array( '', '_tablet', '_mobile' ) as $suffix ) {
+				foreach ( array( 'radius_tr', 'radius_br', 'radius_bl' ) as $corner ) {
+					$out[ $corner . $suffix ] = $out[ 'radius' . $suffix ];
+				}
+			}
 		}
 
 		// Checkboxes: absent when unticked.
@@ -388,6 +419,69 @@ class WP_Map_Embed_Settings {
 			$sides[] = rtrim( rtrim( number_format( $side, 2, '.', '' ), '0' ), '.' );
 		}
 		return implode( 'x', $sides );
+	}
+
+	/** The corners' radius keys: the top left first, then clockwise. */
+	const RADIUS_CORNERS = array( 'radius', 'radius_tr', 'radius_br', 'radius_bl' );
+
+	/**
+	 * The four corners' radii on each device, as drawn (as WP Swiper's
+	 * box_values()): tablet and mobile empty take the larger screen's;
+	 * linked, the top left's on every corner.
+	 *
+	 * @param array $settings Complete settings (prepare()).
+	 * @return array device => int[4]
+	 */
+	public static function radius_values( $settings ) {
+		$keys   = self::radius_keys( $settings );
+		$values = array();
+		foreach ( $keys as $i => $key ) {
+			$desktop = isset( $settings[ $key ] ) ? max( 0, (int) $settings[ $key ] ) : 0;
+			$tablet  = isset( $settings[ $key . '_tablet' ] ) && '' !== $settings[ $key . '_tablet' ] && null !== $settings[ $key . '_tablet' ] ? max( 0, (int) $settings[ $key . '_tablet' ] ) : $desktop;
+			$mobile  = isset( $settings[ $key . '_mobile' ] ) && '' !== $settings[ $key . '_mobile' ] && null !== $settings[ $key . '_mobile' ] ? max( 0, (int) $settings[ $key . '_mobile' ] ) : $tablet;
+			$values['desktop'][ $i ] = $desktop;
+			$values['tablet'][ $i ]  = $tablet;
+			$values['mobile'][ $i ]  = $mobile;
+		}
+		return $values;
+	}
+
+	/**
+	 * Whether the corners have a radius of their own on tablet or mobile.
+	 *
+	 * @param array  $settings Complete settings (prepare()).
+	 * @param string $device   tablet or mobile.
+	 * @return bool
+	 */
+	public static function radius_own( $settings, $device ) {
+		foreach ( array_unique( self::radius_keys( $settings ) ) as $key ) {
+			if ( isset( $settings[ $key . '_' . $device ] ) && '' !== $settings[ $key . '_' . $device ] && null !== $settings[ $key . '_' . $device ] ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Four radii as CSS: one length when they are the same, else four.
+	 *
+	 * @param int[] $values Four whole px.
+	 * @return string "12px" or "12px 0px 12px 0px".
+	 */
+	public static function radius_css( $values ) {
+		$values = array_map( 'intval', array_values( $values ) );
+		if ( 1 === count( array_unique( $values ) ) ) {
+			return $values[0] . 'px';
+		}
+		return implode( 'px ', $values ) . 'px';
+	}
+
+	/** The keys of the four corners: linked (or unset), the top left's four times. */
+	private static function radius_keys( $settings ) {
+		if ( ! isset( $settings['radius_linked'] ) || $settings['radius_linked'] ) {
+			return array_fill( 0, 4, 'radius' );
+		}
+		return self::RADIUS_CORNERS;
 	}
 
 	/** Resolve a device's unit, falling back through the larger devices. */

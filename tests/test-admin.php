@@ -124,6 +124,31 @@ class Test_Admin extends WP_Map_Embed_TestCase {
 		$this->assertStringContainsString( '<option value="">Inherit</option>', $html );
 	}
 
+	public function test_corner_radius_box() {
+		$this->as_role( 'administrator' );
+		$html = $this->settings_box( $this->map() );
+
+		// Four corners, each per device, the link (linked by default) and its value.
+		$this->assertStringContainsString( '<div class="wp-map-embed-admin__box is-linked"', $html );
+		foreach ( array( 'tl', 'tr', 'br', 'bl' ) as $place ) {
+			$this->assertSame( 1, substr_count( $html, 'wp-map-embed-admin__box-part--' . $place . '"' ), $place );
+		}
+		foreach ( WP_Map_Embed_Settings::RADIUS_CORNERS as $i => $key ) {
+			foreach ( array( '', '_tablet', '_mobile' ) as $suffix ) {
+				$this->assertSame( 1, substr_count( $html, 'data-part="' . $i . '" data-device="' . ( '' === $suffix ? 'desktop' : ltrim( $suffix, '_' ) ) . '" name="wp_map_embed[' . $key . $suffix . ']"' ), $key . $suffix );
+			}
+		}
+		$this->assertStringContainsString( 'class="wp-map-embed-admin__box-link" aria-pressed="true"', $html );
+		$this->assertStringContainsString( 'name="wp_map_embed[radius_linked]" value="1"', $html );
+		$this->assertStringContainsString( '<svg aria-hidden="true"', $html );
+
+		// Each on its own, as saved.
+		$html = $this->settings_box( $this->map( $this->settings( array( 'radius_linked' => '0', 'radius_tr' => '33' ) ) ) );
+		$this->assertStringContainsString( '<div class="wp-map-embed-admin__box"', $html );
+		$this->assertStringContainsString( 'name="wp_map_embed[radius_tr]" value="33"', $html );
+		$this->assertStringContainsString( 'name="wp_map_embed[radius_linked]" value="0"', $html );
+	}
+
 	public function test_settings_box_shows_the_saved_maps_error() {
 		$this->as_role( 'administrator' );
 		$ok = $this->settings_box( $this->map( $this->settings() ) );

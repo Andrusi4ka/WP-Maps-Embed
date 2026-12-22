@@ -4,7 +4,7 @@ Tags: google maps, map, embed, shortcode, wpbakery
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,6 +45,9 @@ The embed one: in Google Maps open the place, then Share > Embed a map > Copy HT
 Deleting it under Plugins removes all maps with their settings. Deactivating or updating it keeps them.
 
 == Changelog ==
+
+= 1.3.0 =
+* Corner radius: each corner its own, per device (desktop, tablet, mobile), in a box drawn as the corners are. The chain in its middle sets the four together (the default: one number, as before). Maps saved before keep their corners.
 
 = 1.2.0 =
 * Reports to Relevant: the site tells Relevant AS which version of WP Maps Embed it has and when it is installed, updated, switched on or off or deleted, so Relevant knows where an update is needed, and can update it from afar. No names are sent, only roles; what is sent is listed in the plugin's description. Maps work as before.

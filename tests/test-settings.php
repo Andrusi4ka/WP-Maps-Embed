@@ -164,6 +164,76 @@ class Test_Settings extends WP_Map_Embed_TestCase {
 		$this->assertSame( 10, $settings['height_mobile'] );
 	}
 
+	public function test_corners_linked_take_the_top_left_radius() {
+		// Linked (also when the form sends no link at all): the top left's on all four.
+		foreach ( array( array( 'radius_linked' => '1' ), array() ) as $link ) {
+			$settings = $this->settings(
+				array_merge(
+					array(
+						'radius'           => '12',
+						'radius_mobile'    => '4',
+						'radius_tr'        => '30',
+						'radius_bl_tablet' => '7',
+					),
+					$link
+				)
+			);
+			$this->assertTrue( $settings['radius_linked'] );
+			foreach ( array( 'radius_tr', 'radius_br', 'radius_bl' ) as $corner ) {
+				$this->assertSame( 12, $settings[ $corner ], $corner );
+				$this->assertSame( '', $settings[ $corner . '_tablet' ], $corner );
+				$this->assertSame( 4, $settings[ $corner . '_mobile' ], $corner );
+			}
+		}
+	}
+
+	public function test_corners_each_on_its_own() {
+		$settings = $this->settings(
+			array(
+				'radius_linked'    => '0',
+				'radius'           => '12',
+				'radius_tr'        => '300',
+				'radius_br'        => '0',
+				'radius_bl'        => '-5',
+				'radius_br_tablet' => '8',
+				'radius_tr_mobile' => array( 'x' ),
+			)
+		);
+		$this->assertFalse( $settings['radius_linked'] );
+		$this->assertSame( 12, $settings['radius'] );
+		$this->assertSame( 100, $settings['radius_tr'] );
+		$this->assertSame( 0, $settings['radius_br'] );
+		$this->assertSame( 0, $settings['radius_bl'] );
+		$this->assertSame( 8, $settings['radius_br_tablet'] );
+		$this->assertSame( '', $settings['radius_tr_mobile'] );
+	}
+
+	public function test_radius_values_per_device() {
+		$settings = WP_Map_Embed_Settings::prepare(
+			array(
+				'radius_linked'    => false,
+				'radius'           => 12,
+				'radius_tr'        => 0,
+				'radius_br'        => 12,
+				'radius_bl'        => 0,
+				'radius_tr_tablet' => 6,
+				'radius_mobile'    => 2,
+			)
+		);
+		$values = WP_Map_Embed_Settings::radius_values( $settings );
+		$this->assertSame( array( 12, 0, 12, 0 ), $values['desktop'] );
+		$this->assertSame( array( 12, 6, 12, 0 ), $values['tablet'] );
+		$this->assertSame( array( 2, 6, 12, 0 ), $values['mobile'] );
+		$this->assertTrue( WP_Map_Embed_Settings::radius_own( $settings, 'tablet' ) );
+		$this->assertSame( '12px 0px 12px 0px', WP_Map_Embed_Settings::radius_css( $values['desktop'] ) );
+		$this->assertSame( '5px', WP_Map_Embed_Settings::radius_css( array( 5, 5, 5, 5 ) ) );
+
+		// A map saved before the corners: linked, its one radius on all four.
+		$old = WP_Map_Embed_Settings::prepare( array( 'radius' => 20, 'radius_tablet' => '' ) );
+		$this->assertSame( array( 20, 20, 20, 20 ), WP_Map_Embed_Settings::radius_values( $old )['tablet'] );
+		$this->assertFalse( WP_Map_Embed_Settings::radius_own( $old, 'tablet' ) );
+	}
+
 	public function test_per_device_empty_inherits_and_zero_is_a_value() {
 		$settings = $this->settings(
 			array(

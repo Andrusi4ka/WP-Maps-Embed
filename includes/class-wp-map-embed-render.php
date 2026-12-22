@@ -258,7 +258,7 @@ class WP_Map_Embed_Render {
 		$vars = array(
 			'--wme-height' => (int) $settings['height'] . ( 'auto' === $unit ? 'px' : $unit ),
 			'--wme-auto' => 'auto' === $unit ? '1' : '0',
-			'--wme-radius' => ! empty( $settings['rounded'] ) ? (int) $settings['radius'] . 'px' : '0px',
+			'--wme-radius' => '0px',
 			'--wme-cover'  => ! empty( $settings['overlay_enabled'] ) ? self::rgba( $settings['overlay_color'], (int) $settings['overlay_opacity'] ) : 'transparent',
 			'--wme-icon'   => (int) $settings['icon_size'] . 'px',
 		);
@@ -284,20 +284,22 @@ class WP_Map_Embed_Render {
 				$vars[ '--wme-height-' . $device ] = (int) $settings[ 'height_' . $device ] . ( 'auto' === $device_unit ? 'px' : $device_unit );
 			}
 		}
-		$per_device = array(
-			'radius'    => '--wme-radius-',
-			'icon_size' => '--wme-icon-',
-		);
-		foreach ( $per_device as $key => $prefix ) {
-			if ( 'radius' === $key && empty( $settings['rounded'] ) ) {
-				continue;
-			}
+		// Rounded corners: each corner its own (linked: one number), "12px" or
+		// four, "12px 0px 12px 0px"; tablet / mobile only with a value of their own.
+		if ( ! empty( $settings['rounded'] ) ) {
+			$radius = WP_Map_Embed_Settings::radius_values( $settings );
+			$vars['--wme-radius'] = WP_Map_Embed_Settings::radius_css( $radius['desktop'] );
 			foreach ( array( 'tablet', 'mobile' ) as $device ) {
-				$value = isset( $settings[ $key . '_' . $device ] ) ? $settings[ $key . '_' . $device ] : '';
-				// '' as on the larger device; 0 is a value of its own.
-				if ( '' !== $value && null !== $value ) {
-					$vars[ $prefix . $device ] = (int) $value . 'px';
+				if ( WP_Map_Embed_Settings::radius_own( $settings, $device ) ) {
+					$vars[ '--wme-radius-' . $device ] = WP_Map_Embed_Settings::radius_css( $radius[ $device ] );
 				}
+			}
+		}
+		foreach ( array( 'tablet', 'mobile' ) as $device ) {
+			$value = isset( $settings[ 'icon_size_' . $device ] ) ? $settings[ 'icon_size_' . $device ] : '';
+			// '' as on the larger device; 0 is a value of its own.
+			if ( '' !== $value && null !== $value ) {
+				$vars[ '--wme-icon-' . $device ] = (int) $value . 'px';
 			}
 		}
 		// The map's scale, as a factor; 100% (none) not written. Tablet and

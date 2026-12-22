@@ -448,6 +448,142 @@
 	min-width: 72px;
 }
 
+/* Corner radius as WP Swiper's box (WP_Map_Embed_Admin::radius_box(),
+   admin.js syncBox()): each corner's number at a frame drawn as the corners
+   are, the link in its middle (set together). */
+.wp-map-embed-admin__box {
+	position: relative;
+	grid-column: 1 / -1;
+	height: 120px;
+	margin: 2px 0;
+}
+
+.wp-map-embed-admin__box-frame {
+	position: absolute;
+	top: 36px;
+	right: 84px;
+	bottom: 36px;
+	left: 84px;
+	box-sizing: border-box;
+	border: 1px solid #8c8f94;
+	border-radius: 2px;
+	background: #fff;
+}
+
+.wp-map-embed-admin__box-part {
+	position: absolute;
+	display: flex;
+	align-items: stretch;
+	box-sizing: border-box;
+	width: 76px;
+	height: 32px;
+	border: 1px solid #8c8f94;
+	border-radius: 4px;
+	background: #fff;
+	overflow: hidden;
+}
+
+.wp-map-embed-admin__box-part:focus-within {
+	border-color: #2271b1;
+	box-shadow: 0 0 0 1px #2271b1;
+}
+
+.wp-map-embed-admin__row--responsive .wp-map-embed-admin__box-part input[type="number"] {
+	flex: 1 1 auto;
+	width: 0;
+	min-width: 0;
+	min-height: 0;
+	margin: 0;
+	padding: 0 4px;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	text-align: center;
+	-moz-appearance: textfield;
+	appearance: textfield;
+}
+
+.wp-map-embed-admin__box-part input[type="number"]::-webkit-inner-spin-button,
+.wp-map-embed-admin__box-part input[type="number"]::-webkit-outer-spin-button {
+	-webkit-appearance: none;
+	margin: 0;
+}
+
+.wp-map-embed-admin__box-part input[hidden] {
+	display: none;
+}
+
+.wp-map-embed-admin__box-unit {
+	display: inline-flex;
+	align-items: center;
+	padding: 0 6px;
+	border-left: 1px solid #dcdcde;
+	background: #f6f7f7;
+	color: #646970;
+	font-size: 12px;
+}
+
+.wp-map-embed-admin__box-part--tl {
+	top: 0;
+	left: 0;
+}
+
+.wp-map-embed-admin__box-part--tr {
+	top: 0;
+	right: 0;
+}
+
+.wp-map-embed-admin__box-part--br {
+	right: 0;
+	bottom: 0;
+}
+
+.wp-map-embed-admin__box-part--bl {
+	bottom: 0;
+	left: 0;
+}
+
+.wp-map-embed-admin__box-link {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 32px;
+	height: 32px;
+	margin: 0;
+	padding: 0;
+	border: 1px solid #dcdcde;
+	border-radius: 50%;
+	background: #fff;
+	color: #646970;
+	transform: translate(-50%, -50%);
+	cursor: pointer;
+}
+
+.wp-map-embed-admin__box-link svg {
+	display: block;
+	width: 16px;
+	height: 16px;
+}
+
+.wp-map-embed-admin__box-link:hover,
+.wp-map-embed-admin__box-link[aria-pressed="true"] {
+	border-color: #2271b1;
+	color: #2271b1;
+}
+
+.wp-map-embed-admin__box-link[aria-pressed="true"] {
+	background: #f0f6fc;
+}
+
+.wp-map-embed-admin__box-link:focus-visible {
+	outline: 2px solid #2271b1;
+	outline-offset: 1px;
+}
+
 /* Help text behind an "i" icon: shown on hover and keyboard focus, as wide
    as the field's row just under the icon (the row, not the icon, places it:
    from the icon it would run out of the narrow column over the preview). */

@@ -241,7 +241,7 @@ class WP_Map_Embed_Admin {
 		self::row_start( 'rounded', '' );
 		self::checkbox( 'rounded', $values['rounded'], __( 'Rounded corners', 'wp-map-embed' ), __( 'Empty on tablet or mobile: as on the larger screen.', 'wp-map-embed' ) );
 		self::row_end();
-		self::responsive_px( 'radius', __( 'Corner radius', 'wp-map-embed' ), $values, 0, 100, 'rounded', 'px', '', false );
+		self::radius_box( $values );
 		self::row_start( 'border', '' );
 		self::checkbox( 'border', $values['border'], __( 'Border', 'wp-map-embed' ), __( 'Empty on tablet or mobile: as on the larger screen.', 'wp-map-embed' ) );
 		self::row_end();
@@ -588,12 +588,79 @@ class WP_Map_Embed_Admin {
 
 	/** The same icon used for cloning slides in WP Swiper, bundled locally. */
 	private static function copy_icon() {
-		$path = dirname( __DIR__ ) . '/assets/images/copy-icon.svg';
+		return self::svg_icon( 'copy-icon.svg', 'dashicons-admin-page' );
+	}
+
+	/**
+	 * A plugin SVG from assets/images, inline (it takes the text color).
+	 *
+	 * @param string $file     File name.
+	 * @param string $fallback Dashicon when the file cannot be read.
+	 */
+	private static function svg_icon( $file, $fallback ) {
+		$path = dirname( __DIR__ ) . '/assets/images/' . $file;
 		if ( ! is_readable( $path ) ) {
-			return '<span class="dashicons dashicons-admin-page" aria-hidden="true"></span>';
+			return '<span class="dashicons ' . esc_attr( $fallback ) . '" aria-hidden="true"></span>';
 		}
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- fixed local asset.
 		return preg_replace( '/^<svg\b/', '<svg aria-hidden="true" focusable="false"', trim( (string) file_get_contents( $path ) ) );
+	}
+
+	/**
+	 * Corner radius as WP Swiper's (render_box_field()): a frame drawn as the
+	 * corners are, each corner's number by it, per device (tablet and mobile
+	 * empty: the larger screen's), the link in the middle (set together: one
+	 * number, the default). admin.js draws the frame and keeps them in step.
+	 *
+	 * @param array $values Map settings.
+	 */
+	private static function radius_box( $values ) {
+		$label  = __( 'Corner radius', 'wp-map-embed' );
+		$linked = ! empty( $values['radius_linked'] );
+		$titles = array(
+			__( 'The corners are set together: click to set each on its own', 'wp-map-embed' ),
+			__( 'Each corner on its own: click to set them together', 'wp-map-embed' ),
+		);
+		$names  = array(
+			__( 'Top left radius (px)', 'wp-map-embed' ),
+			__( 'Top right radius (px)', 'wp-map-embed' ),
+			__( 'Bottom right radius (px)', 'wp-map-embed' ),
+			__( 'Bottom left radius (px)', 'wp-map-embed' ),
+		);
+		$places = array( 'tl', 'tr', 'br', 'bl' );
+		$title  = $titles[ $linked ? 0 : 1 ];
+
+		self::row_start( 'radius', $label, '', 'rounded', true );
+		printf(
+			'<div class="wp-map-embed-admin__box%1$s" data-titles="%2$s"><span class="wp-map-embed-admin__box-frame" aria-hidden="true"></span>',
+			$linked ? ' is-linked' : '',
+			esc_attr( wp_json_encode( $titles ) )
+		);
+		foreach ( WP_Map_Embed_Settings::RADIUS_CORNERS as $i => $key ) {
+			echo '<span class="wp-map-embed-admin__box-part wp-map-embed-admin__box-part--' . esc_attr( $places[ $i ] ) . '">';
+			foreach ( array( $key, $key . '_tablet', $key . '_mobile' ) as $d => $name ) {
+				$device = self::DEVICE_KEYS[ $d ];
+				printf(
+					'<input type="number" class="wp-map-embed-admin__device-input" data-part="%2$d" data-device="%1$s" name="wp_map_embed[%3$s]" value="%4$s" min="0" max="100" step="1" aria-label="%5$s"%6$s>',
+					esc_attr( $device ),
+					(int) $i,
+					esc_attr( $name ),
+					esc_attr( (string) $values[ $name ] ),
+					esc_attr( $names[ $i ] . ' — ' . self::devices()[ $device ][0] ),
+					'desktop' === $device ? '' : ' hidden'
+				);
+			}
+			echo '<span class="wp-map-embed-admin__box-unit" aria-hidden="true">px</span></span>';
+		}
+		printf(
+			'<button type="button" class="wp-map-embed-admin__box-link" aria-pressed="%1$s" title="%2$s" aria-label="%2$s">%3$s</button>',
+			$linked ? 'true' : 'false',
+			esc_attr( $title ),
+			self::svg_icon( 'border-link.svg', 'dashicons-admin-links' ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static plugin SVG.
+		);
+		printf( '<input type="hidden" class="wp-map-embed-admin__box-linked" name="wp_map_embed[radius_linked]" value="%s">', $linked ? '1' : '0' );
+		echo '</div>';
+		self::row_end();
 	}
 
 	private static function color( $key, $value, $default, $alpha = false ) {

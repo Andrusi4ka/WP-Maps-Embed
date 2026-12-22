@@ -503,6 +503,10 @@
 		 * value it inherits; a dot on the icon marks a value of the device's own.
 		 */
 		function syncResponsive( $row ) {
+			if ( $row.find( '.wp-map-embed-admin__box' ).length ) {
+				syncBox( $row );
+				return;
+			}
 			if ( $row.attr( 'data-field' ) === 'shape_position' ) {
 				$row.find( '.wp-map-embed-admin__device-input' ).each( function () {
 					var device = $( this ).data( 'device' );
@@ -557,6 +561,112 @@
 			} );
 		}
 
+		/*
+		 * Corner radius as WP Swiper's box (WP_Map_Embed_Admin::radius_box()):
+		 * each corner's number per device, an empty tablet / mobile one showing
+		 * what it inherits; the frame drawn as the device shown has them (half
+		 * the radius, at most 40px). Linked (the default: one number): a value
+		 * typed goes to the other three of that device; linking again puts the
+		 * top left's on every corner of every device, as the site then draws it
+		 * (WP_Map_Embed_Settings::radius_values()).
+		 */
+		var CORNERS = [ 'TopLeft', 'TopRight', 'BottomRight', 'BottomLeft' ];
+		var BOX_DEVICES = [ 'desktop', 'tablet', 'mobile' ];
+		// The device whose corners the frame draws (setDevice() sets it).
+		var shownDevice = 'desktop';
+
+		function boxLinked( $row ) {
+			return $row.find( '.wp-map-embed-admin__box-linked' ).val() === '1';
+		}
+
+		function boxInput( $row, part, device ) {
+			return $row.find( '.wp-map-embed-admin__box input[data-part="' + part + '"][data-device="' + device + '"]' );
+		}
+
+		// The top left's value of a device on the other three (empty: empty too).
+		function boxSpread( $row, device ) {
+			var value = boxInput( $row, 0, device ).val();
+			[ 1, 2, 3 ].forEach( function ( part ) {
+				boxInput( $row, part, device ).val( value );
+			} );
+		}
+
+		function syncBox( $row ) {
+			var $field = $row.find( '.wp-map-embed-admin__box' );
+			var on = boxLinked( $row );
+			var titles = $field.data( 'titles' ) || [];
+			var frame = $field.find( '.wp-map-embed-admin__box-frame' )[ 0 ];
+			$field.toggleClass( 'is-linked', on );
+			$field.find( '.wp-map-embed-admin__box-link' ).attr( {
+				'aria-pressed': on ? 'true' : 'false',
+				title: titles[ on ? 0 : 1 ] || '',
+				'aria-label': titles[ on ? 0 : 1 ] || ''
+			} );
+			var own = {};
+			[ 0, 1, 2, 3 ].forEach( function ( part ) {
+				var inherited = '';
+				BOX_DEVICES.forEach( function ( device ) {
+					var $input = boxInput( $row, part, device );
+					var value = $input.val();
+					if ( 'desktop' !== device ) {
+						$input.attr( 'placeholder', inherited );
+						own[ device ] = own[ device ] || '' !== value;
+					}
+					if ( '' !== value ) {
+						inherited = value;
+					}
+					if ( device === shownDevice && frame ) {
+						var shown = Number( '' !== value ? value : inherited ) || 0;
+						frame.style[ 'border' + CORNERS[ part ] + 'Radius' ] = Math.min( 40, shown / 2 ) + 'px';
+					}
+				} );
+			} );
+			[ 'tablet', 'mobile' ].forEach( function ( device ) {
+				$row.find( '.wp-map-embed-admin__device[data-device="' + device + '"]' ).toggleClass( 'has-value', !! own[ device ] );
+			} );
+		}
+
+		$box
+			// Linked: one value typed is the four of its device.
+			.on( 'input change', '.wp-map-embed-admin__box input[data-part]', function () {
+				var $row = $( this ).closest( '.wp-map-embed-admin__row' );
+				if ( boxLinked( $row ) ) {
+					var part = String( $( this ).data( 'part' ) );
+					var device = $( this ).data( 'device' );
+					var value = $( this ).val();
+					[ 0, 1, 2, 3 ].forEach( function ( other ) {
+						if ( String( other ) !== part ) {
+							boxInput( $row, other, device ).val( value );
+						}
+					} );
+				}
+				syncBox( $row );
+			} )
+			// Each corner on its own, or together again: the top left's everywhere.
+			.on( 'click', '.wp-map-embed-admin__box-link', function () {
+				var $row = $( this ).closest( '.wp-map-embed-admin__row' );
+				var on = ! boxLinked( $row );
+				if ( on ) {
+					BOX_DEVICES.forEach( function ( device ) {
+						boxSpread( $row, device );
+					} );
+				}
+				// A change as any other: the preview out of date, unsaved.
+				$row.find( '.wp-map-embed-admin__box-linked' ).val( on ? '1' : '0' ).trigger( 'change' );
+				syncBox( $row );
+			} );
+
+		// Linked from before (a map saved without the box): the other three as
+		// the top left, so setting them apart starts from what is drawn.
+		$box.find( '.wp-map-embed-admin__box' ).each( function () {
+			var $row = $( this ).closest( '.wp-map-embed-admin__row' );
+			if ( boxLinked( $row ) ) {
+				BOX_DEVICES.forEach( function ( device ) {
+					boxSpread( $row, device );
+				} );
+			}
+		} );
+
 		$box.find( '.wp-map-embed-admin__row--responsive' ).each( function () {
 			syncResponsive( $( this ) );
 		} );
@@ -587,6 +697,10 @@
 			} );
 			$preview.find( '.wp-map-embed-preview__device-btn' ).each( function () {
 				$( this ).attr( 'aria-pressed', $( this ).data( 'device' ) === device ? 'true' : 'false' );
+			} );
+			shownDevice = device;
+			$box.find( '.wp-map-embed-admin__box' ).each( function () {
+				syncBox( $( this ).closest( '.wp-map-embed-admin__row' ) );
 			} );
 			fitPreview();
 			try {
